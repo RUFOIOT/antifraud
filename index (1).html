@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ShieldAI — Detección de Fraude para Aseguradoras</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap');
+:root{--bg:#0a0e1a;--surface:#111827;--surface2:#1a2236;--border:rgba(99,102,241,0.2);--accent:#6366f1;--accent2:#818cf8;--danger:#ef4444;--warn:#f59e0b;--ok:#10b981;--text:#f1f5f9;--muted:#64748b;--mono:'IBM Plex Mono',monospace;--sans:'Syne',sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100vh;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px}
+/* NAV */
+.nav{display:flex;align-items:center;gap:0;background:var(--surface);border-bottom:1px solid var(--border);padding:0 24px;height:56px;position:sticky;top:0;z-index:50}
+.logo{font-weight:800;font-size:17px;letter-spacing:-0.5px;margin-right:32px;white-space:nowrap}
+.logo span{color:var(--accent2)}
+.nav-tabs{display:flex;gap:2px;flex:1;overflow-x:auto}
+.nav-tab{padding:6px 14px;border-radius:6px;cursor:pointer;font-size:13px;color:var(--muted);transition:all .15s;border:none;background:none;font-family:var(--sans);white-space:nowrap}
+.nav-tab:hover{color:var(--text);background:var(--surface2)}
+.nav-tab.active{color:var(--accent2);background:rgba(99,102,241,0.12)}
+.nav-badge{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:var(--danger);color:#fff;font-size:10px;font-weight:700;margin-left:5px;vertical-align:middle}
+.nav-right{display:flex;align-items:center;gap:10px;margin-left:16px}
+.nav-dot{width:8px;height:8px;border-radius:50%;background:var(--ok);animation:blink 2s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.5}}
+.nav-status{font-size:12px;color:var(--muted)}
+/* API CONFIG BANNER */
+.api-banner{background:rgba(99,102,241,0.08);border-bottom:1px solid var(--border);padding:10px 24px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.api-banner label{font-size:12px;color:var(--muted);white-space:nowrap}
+.api-banner input{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:6px 12px;color:var(--text);font-family:var(--mono);font-size:12px;outline:none;width:340px;transition:border-color .15s}
+.api-banner input:focus{border-color:var(--accent)}
+.api-banner input::placeholder{color:var(--muted)}
+.api-save{padding:6px 14px;border-radius:6px;background:var(--accent);border:none;color:#fff;font-size:12px;font-weight:600;cursor:pointer;font-family:var(--sans)}
+.api-save:hover{background:#4f46e5}
+.api-status{font-size:11px;padding:4px 10px;border-radius:20px}
+.api-ok{background:rgba(16,185,129,0.12);color:var(--ok)}
+.api-no{background:rgba(245,158,11,0.1);color:var(--warn)}
+/* PAGES */
+.page{display:none;padding:24px;max-width:1400px;margin:0 auto}
+.page.active{display:block}
+/* STAT CARDS */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}
+@media(max-width:900px){.stats-row{grid-template-columns:repeat(2,1fr)}}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;position:relative;overflow:hidden}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--accent)}
+.stat-card.danger::before{background:var(--danger)}
+.stat-card.warn::before{background:var(--warn)}
+.stat-card.ok::before{background:var(--ok)}
+.stat-label{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:8px}
+.stat-value{font-size:28px;font-weight:700}
+.stat-sub{font-size:11px;color:var(--muted);margin-top:4px}
+.stat-badge{position:absolute;top:16px;right:16px;padding:3px 8px;border-radius:20px;font-size:10px;font-weight:600}
+.badge-up{background:rgba(16,185,129,0.15);color:var(--ok)}
+.badge-dn{background:rgba(239,68,68,0.15);color:var(--danger)}
+/* LAYOUT */
+.grid3{display:grid;grid-template-columns:2fr 1fr;gap:16px}
+@media(max-width:1000px){.grid3{grid-template-columns:1fr}}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:800px){.grid2{grid-template-columns:1fr}}
+/* PANEL */
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:16px}
+.panel:last-child{margin-bottom:0}
+.panel-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.panel-title{font-size:13px;font-weight:600;letter-spacing:.3px}
+/* BUTTONS */
+.btn{padding:7px 14px;border-radius:8px;border:1px solid var(--border);background:none;color:var(--text);font-size:12px;cursor:pointer;font-family:var(--sans);transition:all .15s}
+.btn:hover{background:var(--surface2)}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.btn-primary:hover{background:#4f46e5}
+.btn-danger{background:rgba(239,68,68,0.1);border-color:rgba(239,68,68,0.3);color:var(--danger)}
+.btn-danger:hover{background:rgba(239,68,68,0.2)}
+.btn-ok{background:rgba(16,185,129,0.1);border-color:rgba(16,185,129,0.3);color:var(--ok)}
+.btn-sm{padding:4px 10px;font-size:11px;border-radius:6px}
+/* TABLES */
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);padding:10px 12px;border-bottom:1px solid var(--border)}
+.tbl td{padding:11px 12px;border-bottom:1px solid rgba(99,102,241,0.06);font-size:13px;vertical-align:middle}
+.tbl tbody tr:hover td{background:var(--surface2);cursor:pointer}
+.tbl tbody tr:last-child td{border-bottom:none}
+/* BADGES */
+.risk{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:.5px}
+.risk-high{background:rgba(239,68,68,0.15);color:var(--danger)}
+.risk-med{background:rgba(245,158,11,0.15);color:var(--warn)}
+.risk-low{background:rgba(16,185,129,0.12);color:var(--ok)}
+.risk-dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+.status{padding:3px 9px;border-radius:4px;font-size:11px;font-family:var(--mono)}
+.st-new{background:rgba(99,102,241,0.15);color:var(--accent2)}
+.st-review{background:rgba(245,158,11,0.15);color:var(--warn)}
+.st-flagged{background:rgba(239,68,68,0.15);color:var(--danger)}
+.st-clear{background:rgba(16,185,129,0.12);color:var(--ok)}
+.st-closed{background:rgba(100,116,139,0.15);color:var(--muted)}
+/* SCORE BAR */
+.score-bar{display:flex;align-items:center;gap:10px}
+.bar-track{flex:1;height:6px;background:var(--surface2);border-radius:3px;overflow:hidden;min-width:60px}
+.bar-fill{height:100%;border-radius:3px;transition:width .4s}
+.score-num{font-size:12px;font-family:var(--mono);min-width:24px;text-align:right}
+/* ALERTS */
+.alert-item{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid rgba(99,102,241,0.06);align-items:flex-start}
+.alert-item:last-child{border-bottom:none}
+.alert-icon{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.alert-icon.high{background:rgba(239,68,68,0.15)}
+.alert-icon.med{background:rgba(245,158,11,0.12)}
+.alert-icon.low{background:rgba(99,102,241,0.12)}
+.alert-title{font-size:13px;font-weight:500;margin-bottom:3px}
+.alert-desc{font-size:12px;color:var(--muted);line-height:1.5}
+.alert-time{font-size:11px;color:var(--muted);font-family:var(--mono);white-space:nowrap}
+/* SPARKLINE */
+.sparkline{display:flex;align-items:flex-end;gap:4px;height:44px}
+.spark-bar{background:var(--accent);border-radius:2px 2px 0 0;flex:1;opacity:.65;transition:opacity .15s;cursor:pointer}
+.spark-bar:hover{opacity:1}
+/* FORM */
+.form-section{margin-bottom:22px}
+.form-section-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--accent2);margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+@media(max-width:700px){.form-grid,.form-grid3{grid-template-columns:1fr}}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted)}
+.field input,.field select,.field textarea{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:9px 12px;color:var(--text);font-family:var(--sans);font-size:13px;outline:none;transition:border-color .15s}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent)}
+.field select option{background:var(--surface2)}
+.field textarea{resize:vertical;min-height:80px;line-height:1.5}
+/* FRAUD METER */
+.fraud-meter{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:24px;text-align:center}
+.meter-label{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:16px}
+.meter-ring{position:relative;width:150px;height:150px;margin:0 auto 12px}
+.meter-ring svg{transform:rotate(-90deg)}
+.meter-score{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.meter-num{font-size:38px;font-weight:800;font-family:var(--mono)}
+.meter-sub{font-size:10px;color:var(--muted);margin-top:2px}
+.flags-list{display:flex;flex-direction:column;gap:7px;margin-top:14px;text-align:left}
+.flag-item{display:flex;align-items:center;gap:8px;background:var(--surface2);border-radius:7px;padding:8px 12px;font-size:12px;border-left:3px solid var(--warn)}
+.flag-item.high{border-left-color:var(--danger)}
+.flag-item.low{border-left-color:var(--accent)}
+/* AI ANALYSIS */
+.ai-box{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:16px;margin-top:14px;text-align:left}
+.ai-box-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--accent2);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.ai-box-content{font-size:13px;line-height:1.7;color:var(--muted)}
+.ai-box-content strong{color:var(--text)}
+.ai-thinking{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px}
+.ai-dots span{animation:bounce .8s ease-in-out infinite}
+.ai-dots span:nth-child(2){animation-delay:.15s}
+.ai-dots span:nth-child(3){animation-delay:.3s}
+@keyframes bounce{0%,80%,100%{opacity:.3}40%{opacity:1}}
+/* SERVICES */
+.services-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:900px){.services-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:600px){.services-grid{grid-template-columns:1fr}}
+.service-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:18px}
+.service-header{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.service-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.service-name{font-size:13px;font-weight:600}
+.service-version{font-size:10px;color:var(--muted);font-family:var(--mono)}
+.service-metric{display:flex;justify-content:space-between;font-size:11px;margin-bottom:5px}
+.service-metric span:first-child{color:var(--muted)}
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:200;align-items:center;justify-content:center;padding:20px}
+.modal-overlay.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:28px;width:100%;max-width:580px;max-height:90vh;overflow-y:auto}
+.modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
+.modal-title{font-size:16px;font-weight:700}
+.modal-close{background:none;border:none;color:var(--muted);font-size:24px;cursor:pointer;line-height:1;padding:0}
+.modal-close:hover{color:var(--text)}
+/* SCROLLBAR */
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+/* PROCESSING OVERLAY */
+.proc-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:300;align-items:center;justify-content:center}
+.proc-overlay.open{display:flex}
+.proc-box{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:32px;width:460px;max-width:95vw}
+.proc-step{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted);margin-bottom:10px;transition:color .3s}
+.proc-step.done{color:var(--ok)}
+.proc-step.running{color:var(--accent2)}
+.proc-dot{width:8px;height:8px;border-radius:50%;background:currentColor;flex-shrink:0}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.proc-dot.pulse{animation:pulse 1s ease-in-out infinite}
+/* USERS */
+.avatar{width:34px;height:34px;border-radius:50%;background:rgba(99,102,241,0.15);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--accent2);flex-shrink:0}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="logo">SHIELD<span>AI</span></div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('dashboard',this)">Dashboard</button>
+    <button class="nav-tab" onclick="showPage('claims',this)">Reclamos <span class="nav-badge" id="badge-claims">3</span></button>
+    <button class="nav-tab" onclick="showPage('new-claim',this)">+ Nuevo Reclamo</button>
+    <button class="nav-tab" onclick="showPage('alerts',this)">Alertas <span class="nav-badge" id="badge-alerts" style="background:var(--warn)">7</span></button>
+    <button class="nav-tab" onclick="showPage('users',this)">Usuarios</button>
+    <button class="nav-tab" onclick="showPage('services',this)">Microservicios</button>
+  </div>
+  <div class="nav-right">
+    <div class="nav-dot"></div>
+    <span class="nav-status">Sistema activo</span>
+  </div>
+</nav>
+
+<!-- API KEY BANNER -->
+<div class="api-banner">
+  <label>🤖 API Key Anthropic (para análisis IA real):</label>
+  <input type="password" id="api-key-input" placeholder="sk-ant-api03-..." oninput="checkApiKey()">
+  <button class="api-save" onclick="saveApiKey()">Guardar</button>
+  <span class="api-status api-no" id="api-status">Sin API Key — modo demo</span>
+</div>
+
+<!-- DASHBOARD -->
+<div class="page active" id="page-dashboard">
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-label">Reclamos Hoy</div>
+      <div class="stat-value">147</div>
+      <div class="stat-sub">+12 última hora</div>
+      <div class="stat-badge badge-up">+8.4%</div>
+    </div>
+    <div class="stat-card danger">
+      <div class="stat-label">Alto Riesgo</div>
+      <div class="stat-value" style="color:var(--danger)">23</div>
+      <div class="stat-sub">Requieren revisión</div>
+      <div class="stat-badge badge-dn">+5 hoy</div>
+    </div>
+    <div class="stat-card warn">
+      <div class="stat-label">En Análisis</div>
+      <div class="stat-value" style="color:var(--warn)">61</div>
+      <div class="stat-sub">Pendiente resolución</div>
+      <div class="stat-badge">Activos</div>
+    </div>
+    <div class="stat-card ok">
+      <div class="stat-label">Fraudes Detectados</div>
+      <div class="stat-value" style="color:var(--ok)">$2.4M</div>
+      <div class="stat-sub">Ahorro este mes</div>
+      <div class="stat-badge badge-up">+18%</div>
+    </div>
+  </div>
+
+  <div class="grid3">
+    <div>
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">Reclamos de Alto Riesgo — Últimas 24h</div>
+          <button class="btn btn-sm" onclick="showPage('claims',document.querySelectorAll('.nav-tab')[1])">Ver todos</button>
+        </div>
+        <table class="tbl">
+          <thead><tr><th>ID</th><th>Tipo</th><th>Score Fraude</th><th>Estado</th></tr></thead>
+          <tbody>
+            <tr onclick="openClaim('CLM-2891')">
+              <td style="font-family:var(--mono);font-size:12px">CLM-2891</td>
+              <td>Auto — Colisión</td>
+              <td><div class="score-bar"><div class="bar-track"><div class="bar-fill" style="width:91%;background:var(--danger)"></div></div><span class="score-num" style="color:var(--danger)">91</span></div></td>
+              <td><span class="risk risk-high"><span class="risk-dot"></span>ALTO</span></td>
+            </tr>
+            <tr onclick="openClaim('CLM-2887')">
+              <td style="font-family:var(--mono);font-size:12px">CLM-2887</td>
+              <td>Salud — Cirugía</td>
+              <td><div class="score-bar"><div class="bar-track"><div class="bar-fill" style="width:84%;background:var(--danger)"></div></div><span class="score-num" style="color:var(--danger)">84</span></div></td>
+              <td><span class="risk risk-high"><span class="risk-dot"></span>ALTO</span></td>
+            </tr>
+            <tr onclick="openClaim('CLM-2879')">
+              <td style="font-family:var(--mono);font-size:12px">CLM-2879</td>
+              <td>Hogar — Incendio</td>
+              <td><div class="score-bar"><div class="bar-track"><div class="bar-fill" style="width:72%;background:var(--warn)"></div></div><span class="score-num" style="color:var(--warn)">72</span></div></td>
+              <td><span class="risk risk-med"><span class="risk-dot"></span>MEDIO</span></td>
+            </tr>
+            <tr onclick="openClaim('CLM-2874')">
+              <td style="font-family:var(--mono);font-size:12px">CLM-2874</td>
+              <td>Vida — Accidente</td>
+              <td><div class="score-bar"><div class="bar-track"><div class="bar-fill" style="width:61%;background:var(--warn)"></div></div><span class="score-num" style="color:var(--warn)">61</span></div></td>
+              <td><span class="risk risk-med"><span class="risk-dot"></span>MEDIO</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header"><div class="panel-title">Volumen de Reclamos — Últimos 7 días</div></div>
+        <div class="sparkline">
+          <div class="spark-bar" style="height:55%" title="Lun: 98"></div>
+          <div class="spark-bar" style="height:70%;background:var(--warn)" title="Mar: 124"></div>
+          <div class="spark-bar" style="height:45%" title="Mié: 81"></div>
+          <div class="spark-bar" style="height:88%;background:var(--danger)" title="Jue: 156"></div>
+          <div class="spark-bar" style="height:65%" title="Vie: 115"></div>
+          <div class="spark-bar" style="height:32%" title="Sáb: 57"></div>
+          <div class="spark-bar" style="height:83%;background:var(--accent2)" title="Hoy: 147"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:6px">
+          <span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Hoy</span>
+        </div>
+        <div style="display:flex;gap:16px;margin-top:14px">
+          <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted)"><div style="width:10px;height:10px;border-radius:2px;background:var(--accent);opacity:.65"></div>Normal</div>
+          <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted)"><div style="width:10px;height:10px;border-radius:2px;background:var(--warn)"></div>Elevado</div>
+          <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted)"><div style="width:10px;height:10px;border-radius:2px;background:var(--danger)"></div>Crítico</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header"><div class="panel-title">Distribución por Tipo de Seguro</div></div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span style="color:var(--muted)">Auto</span><span style="font-family:var(--mono)">38% · 56 casos</span></div><div class="bar-track" style="height:8px"><div class="bar-fill" style="width:38%;background:var(--accent)"></div></div></div>
+          <div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span style="color:var(--muted)">Salud</span><span style="font-family:var(--mono)">29% · 43 casos</span></div><div class="bar-track" style="height:8px"><div class="bar-fill" style="width:29%;background:var(--danger)"></div></div></div>
+          <div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span style="color:var(--muted)">Hogar</span><span style="font-family:var(--mono)">19% · 28 casos</span></div><div class="bar-track" style="height:8px"><div class="bar-fill" style="width:19%;background:var(--warn)"></div></div></div>
+          <div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span style="color:var(--muted)">Vida</span><span style="font-family:var(--mono)">9% · 13 casos</span></div><div class="bar-track" style="height:8px"><div class="bar-fill" style="width:9%;background:var(--ok)"></div></div></div>
+          <div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span style="color:var(--muted)">Viaje / Otros</span><span style="font-family:var(--mono)">5% · 7 casos</span></div><div class="bar-track" style="height:8px"><div class="bar-fill" style="width:5%;background:var(--muted)"></div></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="panel">
+        <div class="panel-title" style="margin-bottom:16px">Motores de Detección</div>
+        <div style="display:flex;flex-direction:column;gap:11px">
+          <div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span style="color:var(--muted)">Red Neuronal ML</span><span style="color:var(--ok);font-family:var(--mono)">98.2%</span></div><div class="bar-track" style="height:4px"><div class="bar-fill" style="width:98%;background:var(--ok)"></div></div></div>
+          <div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span style="color:var(--muted)">Reglas de Negocio</span><span style="color:var(--ok);font-family:var(--mono)">100%</span></div><div class="bar-track" style="height:4px"><div class="bar-fill" style="width:100%;background:var(--ok)"></div></div></div>
+          <div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span style="color:var(--muted)">Graph Network</span><span style="color:var(--ok);font-family:var(--mono)">96.7%</span></div><div class="bar-track" style="height:4px"><div class="bar-fill" style="width:97%;background:var(--ok)"></div></div></div>
+          <div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span style="color:var(--muted)">NLP Documentos</span><span style="color:var(--warn);font-family:var(--mono)">87.4%</span></div><div class="bar-track" style="height:4px"><div class="bar-fill" style="width:87%;background:var(--warn)"></div></div></div>
+          <div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span style="color:var(--muted)">Geoespacial</span><span style="color:var(--ok);font-family:var(--mono)">94.1%</span></div><div class="bar-track" style="height:4px"><div class="bar-fill" style="width:94%;background:var(--ok)"></div></div></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title" style="margin-bottom:14px">🚨 Alertas Críticas</div>
+        <div class="alert-item">
+          <div class="alert-icon high">🚨</div>
+          <div style="flex:1">
+            <div class="alert-title">Red de reclamantes vinculados</div>
+            <div class="alert-desc">5 pólizas, mismo médico, misma dirección</div>
+          </div>
+          <div class="alert-time">4m</div>
+        </div>
+        <div class="alert-item">
+          <div class="alert-icon high">⚡</div>
+          <div style="flex:1">
+            <div class="alert-title">Reclamo duplicado — CLM-2891</div>
+            <div class="alert-desc">94% similitud con caso cerrado (fraude)</div>
+          </div>
+          <div class="alert-time">12m</div>
+        </div>
+        <div class="alert-item" style="border-bottom:none">
+          <div class="alert-icon med">⚠️</div>
+          <div style="flex:1">
+            <div class="alert-title">Velocidad inusual — POL-44821</div>
+            <div class="alert-desc">3 reclamos en 30 días · promedio: 0.3/año</div>
+          </div>
+          <div class="alert-time">28m</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title" style="margin-bottom:14px">Analistas Activos</div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div style="display:flex;align-items:center;gap:10px"><div class="avatar">AR</div><div style="flex:1"><div style="font-size:13px;font-weight:500">Ana Rodríguez</div><div style="font-size:11px;color:var(--muted)">Supervisor · 23 casos</div></div><div class="nav-dot"></div></div>
+          <div style="display:flex;align-items:center;gap:10px"><div class="avatar">CM</div><div style="flex:1"><div style="font-size:13px;font-weight:500">Carlos Méndez</div><div style="font-size:11px;color:var(--muted)">Analista Senior · 31 casos</div></div><div class="nav-dot"></div></div>
+          <div style="display:flex;align-items:center;gap:10px"><div class="avatar">ML</div><div style="flex:1"><div style="font-size:13px;font-weight:500">María López</div><div style="font-size:11px;color:var(--muted)">Analista Junior · 14 casos</div></div><div class="nav-dot"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CLAIMS PAGE -->
+<div class="page" id="page-claims">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:10px">
+    <div>
+      <h2 style="font-size:18px;font-weight:700">Gestión de Reclamos</h2>
+      <p style="font-size:12px;color:var(--muted);margin-top:2px">147 reclamos activos — <span style="color:var(--danger)">23 requieren atención inmediata</span></p>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <select id="filter-risk" onchange="renderClaims()" style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:7px 12px;color:var(--text);font-family:var(--sans);font-size:12px;outline:none">
+        <option value="">Todos los riesgos</option>
+        <option value="high">Alto riesgo</option>
+        <option value="med">Riesgo medio</option>
+        <option value="low">Bajo riesgo</option>
+      </select>
+      <select id="filter-status" onchange="renderClaims()" style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:7px 12px;color:var(--text);font-family:var(--sans);font-size:12px;outline:none">
+        <option value="">Todos los estados</option>
+        <option value="flagged">Marcados</option>
+        <option value="review">En revisión</option>
+        <option value="new">Nuevos</option>
+        <option value="clear">Aprobados</option>
+        <option value="closed">Cerrados</option>
+      </select>
+      <button class="btn btn-primary" onclick="showPage('new-claim',document.querySelectorAll('.nav-tab')[2])">+ Nuevo Reclamo</button>
+    </div>
+  </div>
+  <div class="panel" style="padding:0;overflow:hidden;margin-bottom:0">
+    <div style="overflow-x:auto">
+      <table class="tbl" style="min-width:900px">
+        <thead>
+          <tr>
+            <th style="padding-left:20px">ID Reclamo</th>
+            <th>Póliza</th>
+            <th>Tipo</th>
+            <th>Monto</th>
+            <th>Score Fraude</th>
+            <th>Riesgo</th>
+            <th>Estado</th>
+            <th>Fecha</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="claims-body"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- NEW CLAIM -->
+<div class="page" id="page-new-claim">
+  <div style="max-width:1000px">
+    <div style="margin-bottom:20px">
+      <h2 style="font-size:18px;font-weight:700">Nuevo Reclamo</h2>
+      <p style="font-size:12px;color:var(--muted);margin-top:2px">El sistema analiza el riesgo de fraude en tiempo real mientras ingresas los datos</p>
+    </div>
+    <div class="grid2" style="align-items:start">
+      <div>
+        <div class="panel">
+          <div class="form-section">
+            <div class="form-section-title">Información del Reclamo</div>
+            <div class="form-grid">
+              <div class="field"><label>Número de Póliza</label><input type="text" id="f-policy" placeholder="POL-XXXXX" oninput="liveScore()"></div>
+              <div class="field"><label>Tipo de Seguro</label>
+                <select id="f-type" onchange="liveScore()">
+                  <option value="">Seleccionar...</option>
+                  <option value="auto">Auto</option>
+                  <option value="salud">Salud</option>
+                  <option value="hogar">Hogar</option>
+                  <option value="vida">Vida</option>
+                  <option value="viaje">Viaje</option>
+                </select>
+              </div>
+              <div class="field"><label>Subtipo</label>
+                <select id="f-subtype" onchange="liveScore()">
+                  <option value="">Seleccionar...</option>
+                  <option value="colision">Colisión</option>
+                  <option value="robo">Robo</option>
+                  <option value="incendio">Incendio</option>
+                  <option value="medico">Médico / Hospitalización</option>
+                  <option value="invalidez">Invalidez</option>
+                  <option value="muerte">Muerte</option>
+                  <option value="cancelacion">Cancelación</option>
+                  <option value="otro">Otro</option>
+                </select>
+              </div>
+              <div class="field"><label>Fecha del Incidente</label><input type="date" id="f-date" oninput="liveScore()"></div>
+            </div>
+          </div>
+          <div class="form-section">
+            <div class="form-section-title">Datos Financieros</div>
+            <div class="form-grid3">
+              <div class="field"><label>Monto Reclamado ($)</label><input type="number" id="f-amount" placeholder="0" oninput="liveScore()"></div>
+              <div class="field"><label>Cobertura Póliza ($)</label><input type="number" id="f-coverage" placeholder="0" oninput="liveScore()"></div>
+              <div class="field"><label>Reclamos Anteriores</label><input type="number" id="f-prev" placeholder="0" min="0" oninput="liveScore()"></div>
+            </div>
+          </div>
+          <div class="form-section">
+            <div class="form-section-title">Datos del Reclamante</div>
+            <div class="form-grid">
+              <div class="field"><label>Nombre Completo</label><input type="text" id="f-name" placeholder="Nombre del asegurado" oninput="liveScore()"></div>
+              <div class="field"><label>Cédula / ID</label><input type="text" id="f-id" placeholder="0000000000" oninput="liveScore()"></div>
+              <div class="field"><label>Ciudad del Incidente</label><input type="text" id="f-city" placeholder="Ciudad..." oninput="liveScore()"></div>
+              <div class="field"><label>Testigos Presentes</label>
+                <select id="f-witness" onchange="liveScore()">
+                  <option value="si">Sí</option>
+                  <option value="no">No</option>
+                  <option value="desconocido">Desconocido</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div class="form-section">
+            <div class="form-section-title">Información Adicional</div>
+            <div class="form-grid">
+              <div class="field"><label>Proveedor / Taller / Médico</label><input type="text" id="f-provider" placeholder="Nombre del proveedor" oninput="liveScore()"></div>
+              <div class="field"><label>Días desde póliza activa</label><input type="number" id="f-policy-age" placeholder="ej: 45" oninput="liveScore()"></div>
+            </div>
+          </div>
+          <div class="form-section" style="margin-bottom:0">
+            <div class="form-section-title">Descripción del Incidente</div>
+            <div class="field"><textarea id="f-desc" placeholder="Describa detalladamente el incidente. Una descripción completa mejora la precisión del análisis..." rows="5" oninput="liveScore()"></textarea></div>
+          </div>
+        </div>
+        <div style="display:flex;gap:10px;margin-top:16px">
+          <button class="btn" onclick="resetForm()" style="flex:1">Limpiar</button>
+          <button class="btn btn-primary" onclick="submitClaim()" style="flex:2;padding:12px">Registrar y Analizar Reclamo →</button>
+        </div>
+      </div>
+
+      <!-- FRAUD METER -->
+      <div>
+        <div class="fraud-meter" style="margin-bottom:16px">
+          <div class="meter-label">Detector de Fraude — Tiempo Real</div>
+          <div class="meter-ring">
+            <svg width="150" height="150" viewBox="0 0 150 150">
+              <circle cx="75" cy="75" r="62" fill="none" stroke="rgba(99,102,241,0.1)" stroke-width="14"/>
+              <circle id="meter-circle" cx="75" cy="75" r="62" fill="none" stroke="var(--muted)" stroke-width="14" stroke-linecap="round" stroke-dasharray="390" stroke-dashoffset="390" style="transition:all .6s cubic-bezier(.4,0,.2,1)"/>
+            </svg>
+            <div class="meter-score">
+              <div class="meter-num" id="meter-num" style="color:var(--muted)">--</div>
+              <div class="meter-sub">/ 100</div>
+            </div>
+          </div>
+          <div id="meter-verdict" style="font-size:12px;color:var(--muted);margin-bottom:4px">Ingrese datos para analizar</div>
+          <div class="flags-list" id="flags-list"></div>
+        </div>
+
+        <div class="panel" style="margin-bottom:16px">
+          <div class="panel-title" style="margin-bottom:12px">Estado de Microservicios</div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <div style="display:flex;justify-content:space-between;font-size:12px;align-items:center"><span style="color:var(--muted)">Motor ML (XGBoost)</span><span style="color:var(--ok);font-family:var(--mono);font-size:11px">● ONLINE 48ms</span></div>
+            <div style="display:flex;justify-content:space-between;font-size:12px;align-items:center"><span style="color:var(--muted)">Rules Engine</span><span style="color:var(--ok);font-family:var(--mono);font-size:11px">● ONLINE 5ms</span></div>
+            <div style="display:flex;justify-content:space-between;font-size:12px;align-items:center"><span style="color:var(--muted)">Graph Network</span><span style="color:var(--ok);font-family:var(--mono);font-size:11px">● ONLINE 34ms</span></div>
+            <div style="display:flex;justify-content:space-between;font-size:12px;align-items:center"><span style="color:var(--muted)">NLP / Claude AI</span><span id="ai-svc-status" style="color:var(--warn);font-family:var(--mono);font-size:11px">○ Sin API Key</span></div>
+            <div style="display:flex;justify-content:space-between;font-size:12px;align-items:center"><span style="color:var(--muted)">Geoespacial</span><span style="color:var(--ok);font-family:var(--mono);font-size:11px">● ONLINE 22ms</span></div>
+          </div>
+        </div>
+
+        <div class="ai-box" id="ai-analysis-box" style="display:none">
+          <div class="ai-box-title">🤖 Análisis IA — Claude</div>
+          <div class="ai-box-content" id="ai-analysis-content"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ALERTS PAGE -->
+<div class="page" id="page-alerts">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:10px">
+    <div>
+      <h2 style="font-size:18px;font-weight:700">Centro de Alertas</h2>
+      <p style="font-size:12px;color:var(--muted);margin-top:2px">Generadas automáticamente por los motores de detección</p>
+    </div>
+    <div style="display:flex;gap:8px">
+      <select id="filter-alert" onchange="renderAlerts()" style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:7px 12px;color:var(--text);font-family:var(--sans);font-size:12px;outline:none">
+        <option value="">Todas las alertas</option>
+        <option value="high">Críticas</option>
+        <option value="med">Medias</option>
+        <option value="low">Informativas</option>
+      </select>
+      <button class="btn btn-sm btn-danger">Marcar todas leídas</button>
+    </div>
+  </div>
+  <div class="panel" style="margin-bottom:0"><div id="alerts-list"></div></div>
+</div>
+
+<!-- USERS PAGE -->
+<div class="page" id="page-users">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:10px">
+    <div>
+      <h2 style="font-size:18px;font-weight:700">Gestión de Usuarios</h2>
+      <p style="font-size:12px;color:var(--muted);margin-top:2px">Analistas y administradores con acceso al sistema</p>
+    </div>
+    <button class="btn btn-primary" onclick="document.getElementById('user-modal').classList.add('open')">+ Nuevo Usuario</button>
+  </div>
+  <div class="panel" style="padding:0;overflow:hidden;margin-bottom:0">
+    <div style="overflow-x:auto">
+      <table class="tbl" style="min-width:800px">
+        <thead>
+          <tr>
+            <th style="padding-left:20px">Analista</th>
+            <th>Rol</th>
+            <th>Casos Asignados</th>
+            <th>Fraudes Detectados</th>
+            <th>Eficiencia</th>
+            <th>Último Acceso</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="users-body"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- SERVICES PAGE -->
+<div class="page" id="page-services">
+  <div style="margin-bottom:20px">
+    <h2 style="font-size:18px;font-weight:700">Arquitectura de Microservicios</h2>
+    <p style="font-size:12px;color:var(--muted);margin-top:2px">Stack tecnológico completo — estado en tiempo real de todos los servicios</p>
+  </div>
+  <div class="panel" style="margin-bottom:16px;padding:16px 20px">
+    <div style="display:flex;gap:24px;flex-wrap:wrap">
+      <div style="display:flex;align-items:center;gap:6px;font-size:12px"><div style="width:8px;height:8px;border-radius:50%;background:var(--ok)"></div>Online (8)</div>
+      <div style="display:flex;align-items:center;gap:6px;font-size:12px"><div style="width:8px;height:8px;border-radius:50%;background:var(--warn)"></div>Degradado (1)</div>
+      <div style="display:flex;align-items:center;gap:6px;font-size:12px"><div style="width:8px;height:8px;border-radius:50%;background:var(--danger)"></div>Offline (0)</div>
+      <div style="margin-left:auto;font-size:12px;color:var(--muted);font-family:var(--mono)">Uptime global: 99.6% · Última actualización: hace 30s</div>
+    </div>
+  </div>
+  <div class="services-grid" id="services-grid"></div>
+</div>
+
+<!-- CLAIM DETAIL MODAL -->
+<div class="modal-overlay" id="claim-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title">Detalle del Reclamo</div>
+      <button class="modal-close" onclick="document.getElementById('claim-modal').classList.remove('open')">×</button>
+    </div>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<!-- NEW USER MODAL -->
+<div class="modal-overlay" id="user-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Crear Nuevo Usuario</div>
+      <button class="modal-close" onclick="document.getElementById('user-modal').classList.remove('open')">×</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="form-grid">
+        <div class="field"><label>Nombre Completo</label><input type="text" id="nu-name" placeholder="Nombre del analista"></div>
+        <div class="field"><label>Email Corporativo</label><input type="email" id="nu-email" placeholder="usuario@empresa.com"></div>
+      </div>
+      <div class="form-grid">
+        <div class="field"><label>Rol</label>
+          <select id="nu-role">
+            <option>Analista Junior</option>
+            <option>Analista Senior</option>
+            <option>Supervisor</option>
+            <option>Administrador</option>
+          </select>
+        </div>
+        <div class="field"><label>Departamento</label>
+          <select><option>Detección de Fraude</option><option>Suscripción</option><option>Operaciones</option><option>TI</option></select>
+        </div>
+      </div>
+      <div class="field">
+        <label style="margin-bottom:8px">Módulos de Acceso</label>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px;text-transform:none;letter-spacing:0;color:var(--text);cursor:pointer"><input type="checkbox" checked> Dashboard</label>
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px;text-transform:none;letter-spacing:0;color:var(--text);cursor:pointer"><input type="checkbox" checked> Reclamos</label>
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px;text-transform:none;letter-spacing:0;color:var(--text);cursor:pointer"><input type="checkbox" checked> Alertas</label>
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px;text-transform:none;letter-spacing:0;color:var(--text);cursor:pointer"><input type="checkbox"> Usuarios</label>
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px;text-transform:none;letter-spacing:0;color:var(--text);cursor:pointer"><input type="checkbox"> Microservicios</label>
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px;text-transform:none;letter-spacing:0;color:var(--text);cursor:pointer"><input type="checkbox"> Reportes</label>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:4px">
+        <button class="btn" onclick="document.getElementById('user-modal').classList.remove('open')" style="flex:1">Cancelar</button>
+        <button class="btn btn-primary" onclick="createUser()" style="flex:1">Crear Usuario</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PROCESSING OVERLAY -->
+<div class="proc-overlay" id="proc-overlay">
+  <div class="proc-box">
+    <div style="font-size:16px;font-weight:700;margin-bottom:6px">Procesando Reclamo</div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:22px">Pipeline de detección ejecutándose...</div>
+    <div id="proc-steps"></div>
+    <div id="proc-result" style="display:none;margin-top:20px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:18px"></div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// DATA
+// ============================================================
+const claimsData = [
+  { id:'CLM-2891', policy:'POL-44821', type:'Auto', subtype:'Colisión', amount:18500, score:91, risk:'high', status:'flagged', date:'2025-03-18', analyst:'Carlos Méndez',
+    flags:['Duplicado: 94% similitud con CLM-2203 (cerrado como fraude)','Sin testigos presentes','Taller "AutoPerfect" en lista de investigados','3 reclamos previos en 60 días (póliza misma)','Inconsistencia geoespacial: IP desde Medellín, incidente en Bogotá'] },
+  { id:'CLM-2887', policy:'POL-31092', type:'Salud', subtype:'Cirugía', amount:45000, score:84, risk:'high', status:'review', date:'2025-03-18', analyst:'Ana Rodríguez',
+    flags:['Dr. Hernández García en lista de médicos investigados','Diagnóstico no coincide con procedimiento facturado','Documentación incompleta — 72h sin respuesta','Red de 5 pólizas vinculadas al mismo médico'] },
+  { id:'CLM-2879', policy:'POL-58234', type:'Hogar', subtype:'Incendio', amount:92000, score:72, risk:'med', status:'review', date:'2025-03-17', analyst:'Pedro Vargas',
+    flags:['Póliza reciente: activada hace 67 días','Monto: 96% del límite de cobertura','Sin reportes de vecinos ni bomberos en zona','Historial sin incidentes previos en propiedad'] },
+  { id:'CLM-2874', policy:'POL-22019', type:'Vida', subtype:'Accidente', amount:250000, score:61, risk:'med', status:'review', date:'2025-03-17', analyst:'Ana Rodríguez',
+    flags:['Beneficiario agregado 15 días antes del incidente','Zona de alto índice de siniestros (alertas previas)'] },
+  { id:'CLM-2869', policy:'POL-71445', type:'Auto', subtype:'Robo', amount:12000, score:34, risk:'low', status:'new', date:'2025-03-17', analyst:'María López', flags:[] },
+  { id:'CLM-2862', policy:'POL-88302', type:'Salud', subtype:'Hospitalización', amount:8500, score:22, risk:'low', status:'clear', date:'2025-03-16', analyst:'María López', flags:[] },
+  { id:'CLM-2851', policy:'POL-19876', type:'Viaje', subtype:'Cancelación', amount:3200, score:15, risk:'low', status:'closed', date:'2025-03-15', analyst:'Carlos Méndez', flags:[] },
+  { id:'CLM-2840', policy:'POL-60011', type:'Hogar', subtype:'Robo', amount:6800, score:78, risk:'high', status:'flagged', date:'2025-03-15', analyst:'Pedro Vargas',
+    flags:['Vecinos no reportaron actividad inusual','Zona con cero incidentes en últimos 12 meses','Inventario reclamado excede avalúo del inmueble'] },
+];
+
+const usersData = [
+  { name:'Ana Rodríguez', email:'a.rodriguez@shield.ai', role:'Supervisor', cases:23, found:8, access:'Hoy, 09:41' },
+  { name:'Carlos Méndez', email:'c.mendez@shield.ai', role:'Analista Senior', cases:31, found:12, access:'Hoy, 10:03' },
+  { name:'María López', email:'m.lopez@shield.ai', role:'Analista Junior', cases:14, found:3, access:'Ayer, 17:22' },
+  { name:'Pedro Vargas', email:'p.vargas@shield.ai', role:'Analista Senior', cases:27, found:9, access:'Hoy, 08:55' },
+  { name:'Laura Kim', email:'l.kim@shield.ai', role:'Administrador', cases:0, found:0, access:'Hoy, 11:12' },
+];
+
+const servicesData = [
+  { name:'API Gateway', version:'v2.4.1', status:'ok', lang:'Kong / Node.js', latency:'12ms', uptime:'99.98%', req:'2.4K/min', desc:'Enrutamiento, auth JWT y rate limiting' },
+  { name:'Fraud Detection ML', version:'v1.8.3', status:'ok', lang:'Python / FastAPI', latency:'48ms', uptime:'99.95%', req:'147/min', desc:'XGBoost + Red Neuronal LSTM multicapa' },
+  { name:'Rules Engine', version:'v3.1.0', status:'ok', lang:'Java / Spring Boot', latency:'5ms', uptime:'100%', req:'147/min', desc:'Motor Drools: 240+ reglas de negocio activas' },
+  { name:'Graph Network', version:'v1.2.4', status:'ok', lang:'Python / Neo4j', latency:'34ms', uptime:'99.92%', req:'89/min', desc:'Detección de redes y patrones de fraude' },
+  { name:'NLP / AI Service', version:'v2.1.0', status:'warn', lang:'Python / Anthropic', latency:'120ms', uptime:'97.8%', req:'62/min', desc:'Análisis semántico con Claude API' },
+  { name:'Claims Service', version:'v4.2.0', status:'ok', lang:'NestJS / PostgreSQL', latency:'18ms', uptime:'99.99%', req:'8.2K/min', desc:'CRUD reclamos, workflows y estados' },
+  { name:'Alerts Service', version:'v2.3.2', status:'ok', lang:'Go / Apache Kafka', latency:'3ms', uptime:'100%', req:'320/min', desc:'Eventos en tiempo real, notificaciones push' },
+  { name:'Identity Service', version:'v1.9.0', status:'ok', lang:'Node.js / OAuth2', latency:'22ms', uptime:'99.97%', req:'420/min', desc:'IAM, RBAC, MFA y gestión de sesiones' },
+  { name:'Report Service', version:'v1.4.1', status:'ok', lang:'Python / Celery', latency:'800ms', uptime:'99.88%', req:'14/min', desc:'Reportes asíncronos PDF/Excel con Redis' },
+];
+
+const alertsData = [
+  { icon:'🚨', level:'high', title:'Red organizada detectada — 5 pólizas vinculadas', desc:'El motor Graph Network identificó que CLM-2887, CLM-2863, CLM-2844, CLM-2831 y CLM-2809 comparten médico tratante, dirección de atención y rangos de montos idénticos. Posible red organizada de fraude médico.', time:'hace 4 min', claim:'CLM-2887' },
+  { icon:'⚡', level:'high', title:'Reclamo duplicado — similitud 94%', desc:'CLM-2891 presenta características casi idénticas a CLM-2203, cerrado en enero como fraude confirmado: mismo vehículo (placa diferente), mismo tipo de colisión, mismo taller. Propietario registrado es familiar del asegurado original.', time:'hace 12 min', claim:'CLM-2891' },
+  { icon:'🔍', level:'high', title:'Proveedor en lista de investigación activa', desc:'El taller "AutoPerfect" (NIT: 901.234.567) figura en el registro nacional de proveedores bajo investigación por inflación sistemática de costos en al menos 23 reclamos previos en 4 aseguradoras diferentes.', time:'hace 24 min', claim:'CLM-2891' },
+  { icon:'⚠️', level:'med', title:'Velocidad de reclamos por encima del umbral', desc:'La póliza POL-44821 ha generado 3 reclamos en 30 días corridos. El percentil 95 para este tipo de póliza es 0.8 reclamos/año. La probabilidad de ocurrencia natural es 0.3%.', time:'hace 28 min', claim:'CLM-2891' },
+  { icon:'📍', level:'med', title:'Inconsistencia geoespacial detectada', desc:'El incidente de CLM-2891 fue reportado en Bogotá D.C., sin embargo la dirección IP del portal de reclamos corresponde a Medellín (distancia: 415 km). El acceso fue desde un dispositivo no registrado.', time:'hace 45 min', claim:'CLM-2891' },
+  { icon:'📋', level:'med', title:'Documentación médica no presentada — 72 horas', desc:'CLM-2887 requiere historia clínica completa y facturas del procedimiento. Se han enviado 2 recordatorios automáticos sin respuesta. El plazo regulatorio máximo es 5 días hábiles.', time:'hace 1h', claim:'CLM-2887' },
+  { icon:'ℹ️', level:'low', title:'Primera reclamación en póliza reciente — revisión sugerida', desc:'POL-58234 tiene 67 días de vigencia y presenta su primer reclamo por $92,000 (96% de cobertura). Underwriting no detectó señales en la suscripción. Se recomienda verificación del inmueble.', time:'hace 2h', claim:'CLM-2879' },
+];
+
+// ============================================================
+// STATE
+// ============================================================
+let apiKey = localStorage.getItem('shieldai_api_key') || '';
+
+// ============================================================
+// API KEY
+// ============================================================
+function checkApiKey() {
+  const val = document.getElementById('api-key-input').value.trim();
+  updateApiStatus(val);
+}
+function saveApiKey() {
+  apiKey = document.getElementById('api-key-input').value.trim();
+  if (apiKey) localStorage.setItem('shieldai_api_key', apiKey);
+  updateApiStatus(apiKey);
+}
+function updateApiStatus(key) {
+  const st = document.getElementById('api-status');
+  const svc = document.getElementById('ai-svc-status');
+  if (key && key.startsWith('sk-')) {
+    st.className = 'api-status api-ok';
+    st.textContent = '✓ API Key configurada — análisis IA activo';
+    if(svc) { svc.style.color='var(--ok)'; svc.textContent='● ONLINE 120ms'; }
+  } else {
+    st.className = 'api-status api-no';
+    st.textContent = 'Sin API Key — modo demo';
+    if(svc) { svc.style.color='var(--warn)'; svc.textContent='○ Sin API Key'; }
+  }
+}
+// Init API status
+if (apiKey) {
+  document.getElementById('api-key-input').value = '••••••••••••••••••••••••••';
+  updateApiStatus(apiKey);
+}
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+function showPage(id, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  if (btn) btn.classList.add('active');
+}
+
+// ============================================================
+// RENDER CLAIMS
+// ============================================================
+function renderClaims() {
+  const riskF = document.getElementById('filter-risk')?.value || '';
+  const statusF = document.getElementById('filter-status')?.value || '';
+  const filtered = claimsData.filter(c =>
+    (!riskF || c.risk === riskF) &&
+    (!statusF || c.status === statusF)
+  );
+  const statusLabel = { new:'NUEVO', review:'REVISIÓN', flagged:'MARCADO', clear:'APROBADO', closed:'CERRADO' };
+  const riskLabel = { high:'ALTO', med:'MEDIO', low:'BAJO' };
+  document.getElementById('claims-body').innerHTML = filtered.map(c => {
+    const col = c.score > 70 ? 'var(--danger)' : c.score > 50 ? 'var(--warn)' : 'var(--ok)';
+    return `<tr onclick="openClaim('${c.id}')">
+      <td style="padding-left:20px;font-family:var(--mono);font-size:12px">${c.id}</td>
+      <td style="font-family:var(--mono);font-size:12px;color:var(--muted)">${c.policy}</td>
+      <td>${c.type} — ${c.subtype}</td>
+      <td style="font-weight:600">$${c.amount.toLocaleString()}</td>
+      <td><div class="score-bar"><div class="bar-track"><div class="bar-fill" style="width:${c.score}%;background:${col}"></div></div><span class="score-num" style="color:${col}">${c.score}</span></div></td>
+      <td><span class="risk risk-${c.risk}"><span class="risk-dot"></span>${riskLabel[c.risk]}</span></td>
+      <td><span class="status st-${c.status}">${statusLabel[c.status]}</span></td>
+      <td style="color:var(--muted);font-size:12px">${c.date}</td>
+      <td><button class="btn btn-sm" onclick="event.stopPropagation();openClaim('${c.id}')">Ver</button></td>
+    </tr>`;
+  }).join('');
+}
+
+// ============================================================
+// RENDER USERS
+// ============================================================
+function renderUsers() {
+  document.getElementById('users-body').innerHTML = usersData.map(u => {
+    const initials = u.name.split(' ').map(n=>n[0]).join('');
+    const eff = u.cases > 0 ? Math.round(u.found/u.cases*100) : 0;
+    return `<tr>
+      <td style="padding-left:20px"><div style="display:flex;align-items:center;gap:10px"><div class="avatar">${initials}</div><div><div style="font-weight:500">${u.name}</div><div style="font-size:11px;color:var(--muted)">${u.email}</div></div></div></td>
+      <td><span class="status st-new">${u.role}</span></td>
+      <td style="font-family:var(--mono);text-align:center">${u.cases}</td>
+      <td style="font-family:var(--mono);color:var(--ok);text-align:center">${u.found}</td>
+      <td><div class="score-bar"><div class="bar-track"><div class="bar-fill" style="width:${eff}%;background:var(--ok)"></div></div><span class="score-num">${eff}%</span></div></td>
+      <td style="color:var(--muted);font-size:12px">${u.access}</td>
+      <td><span class="risk risk-low"><span class="risk-dot"></span>ACTIVO</span></td>
+      <td><button class="btn btn-sm" onclick="editUser('${u.name}')">Editar</button></td>
+    </tr>`;
+  }).join('');
+}
+
+// ============================================================
+// RENDER SERVICES
+// ============================================================
+function renderServices() {
+  document.getElementById('services-grid').innerHTML = servicesData.map(s => {
+    const col = s.status === 'ok' ? 'var(--ok)' : s.status === 'warn' ? 'var(--warn)' : 'var(--danger)';
+    const badge = s.lang.split('/')[0].trim();
+    return `<div class="service-card">
+      <div class="service-header">
+        <div class="service-dot" style="background:${col}"></div>
+        <div style="flex:1"><div class="service-name">${s.name}</div><div class="service-version">${s.version}</div></div>
+        <span style="font-size:10px;padding:2px 7px;border-radius:4px;background:rgba(99,102,241,0.1);color:var(--accent2)">${badge}</span>
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-bottom:12px;line-height:1.5">${s.desc}</div>
+      <div class="service-metric"><span>Latencia p99</span><span style="font-family:var(--mono)">${s.latency}</span></div>
+      <div class="service-metric"><span>Uptime 30d</span><span style="font-family:var(--mono);color:${s.uptime==='100%'?'var(--ok)':'var(--muted)'}">${s.uptime}</span></div>
+      <div class="service-metric"><span>Throughput</span><span style="font-family:var(--mono)">${s.req}</span></div>
+      <div class="service-metric" style="margin-top:6px"><span>Stack</span><span style="color:var(--muted);font-size:10px">${s.lang}</span></div>
+    </div>`;
+  }).join('');
+}
+
+// ============================================================
+// RENDER ALERTS
+// ============================================================
+function renderAlerts() {
+  const f = document.getElementById('filter-alert')?.value || '';
+  const filtered = f ? alertsData.filter(a => a.level === f) : alertsData;
+  document.getElementById('alerts-list').innerHTML = filtered.map(a => {
+    const lvlLabel = { high:'CRÍTICO', med:'MEDIO', low:'INFO' };
+    return `<div class="alert-item">
+      <div class="alert-icon ${a.level}">${a.icon}</div>
+      <div style="flex:1">
+        <div class="alert-title">${a.title}</div>
+        <div class="alert-desc">${a.desc}</div>
+        <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-sm" onclick="openClaim('${a.claim}');showPage('claims',document.querySelectorAll('.nav-tab')[1])">Ver reclamo ${a.claim}</button>
+          <button class="btn btn-sm btn-ok" onclick="this.textContent='✓ Atendida';this.disabled=true">Marcar atendida</button>
+        </div>
+      </div>
+      <div style="text-align:right;flex-shrink:0">
+        <div class="alert-time">${a.time}</div>
+        <span class="risk risk-${a.level}" style="margin-top:6px;display:inline-flex">${lvlLabel[a.level]}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ============================================================
+// LIVE SCORE
+// ============================================================
+let scoreTimer, aiTimer;
+function liveScore() {
+  clearTimeout(scoreTimer);
+  clearTimeout(aiTimer);
+  scoreTimer = setTimeout(calcScore, 250);
+}
+
+function calcScore() {
+  const amount = parseFloat(document.getElementById('f-amount').value) || 0;
+  const coverage = parseFloat(document.getElementById('f-coverage').value) || 0;
+  const prev = parseInt(document.getElementById('f-prev').value) || 0;
+  const subtype = document.getElementById('f-subtype').value;
+  const witness = document.getElementById('f-witness').value;
+  const desc = document.getElementById('f-desc').value;
+  const policy = document.getElementById('f-policy').value;
+  const policyAge = parseInt(document.getElementById('f-policy-age').value) || 999;
+
+  if (!amount && !policy && !desc) { resetMeter(); return; }
+
+  let score = 5;
+  const flags = [];
+
+  if (amount > 0 && coverage > 0) {
+    const r = amount / coverage;
+    if (r > 0.95) { score += 32; flags.push({ t:'Monto supera el 95% del límite de cobertura', s:'high' }); }
+    else if (r > 0.8) { score += 18; flags.push({ t:'Monto supera el 80% de cobertura', s:'med' }); }
+    else if (r > 0.6) { score += 8; flags.push({ t:'Monto elevado vs cobertura total', s:'low' }); }
+  }
+  if (prev >= 4) { score += 30; flags.push({ t:`${prev} reclamos previos — muy por encima del promedio`, s:'high' }); }
+  else if (prev >= 2) { score += 15; flags.push({ t:`${prev} reclamos previos registrados`, s:'med' }); }
+  else if (prev === 1) { score += 5; flags.push({ t:'1 reclamo previo en historial', s:'low' }); }
+  if (witness === 'no') { score += 12; flags.push({ t:'Sin testigos presentes en el incidente', s:'med' }); }
+  if (['muerte','invalidez'].includes(subtype)) { score += 22; flags.push({ t:`Tipo "${subtype}" — alta frecuencia de fraude histórico`, s:'high' }); }
+  if (policyAge < 90) { score += 18; flags.push({ t:`Póliza muy reciente: ${policyAge} días de vigencia`, s:'high' }); }
+  else if (policyAge < 180) { score += 6; flags.push({ t:`Póliza reciente: ${policyAge} días de vigencia`, s:'low' }); }
+  if (desc.length > 10 && desc.length < 80) { score += 10; flags.push({ t:'Descripción demasiado breve para el tipo de incidente', s:'med' }); }
+
+  score = Math.min(Math.max(score, 2), 98);
+
+  const circle = document.getElementById('meter-circle');
+  const numEl = document.getElementById('meter-num');
+  const verdictEl = document.getElementById('meter-verdict');
+  const flagsEl = document.getElementById('flags-list');
+  const circumference = 390;
+  circle.style.strokeDashoffset = circumference - (score / 100) * circumference;
+  const color = score > 70 ? 'var(--danger)' : score > 50 ? 'var(--warn)' : score > 30 ? 'var(--accent2)' : 'var(--ok)';
+  circle.style.stroke = color;
+  numEl.textContent = score;
+  numEl.style.color = color;
+  const verdicts = [
+    [70, '🚨 ALTO RIESGO — Requiere revisión inmediata'],
+    [50, '⚠️ RIESGO MEDIO — Monitorear y asignar analista'],
+    [30, 'ℹ️ Riesgo bajo-moderado — Procesamiento estándar'],
+    [0, '✅ Riesgo bajo — Puede procesarse automáticamente'],
+  ];
+  verdictEl.textContent = verdicts.find(([t]) => score > t)[1];
+  verdictEl.style.color = color;
+  flagsEl.innerHTML = flags.map(f => `<div class="flag-item ${f.s}">⚑ ${f.t}</div>`).join('');
+
+  // Trigger AI analysis if API key present
+  if (apiKey && apiKey.startsWith('sk-') && (amount > 0 || desc.length > 30)) {
+    clearTimeout(aiTimer);
+    aiTimer = setTimeout(() => runAiAnalysis(score, flags, desc, subtype, amount, coverage), 1200);
+  }
+}
+
+function resetMeter() {
+  const circle = document.getElementById('meter-circle');
+  circle.style.strokeDashoffset = 390;
+  circle.style.stroke = 'var(--muted)';
+  document.getElementById('meter-num').textContent = '--';
+  document.getElementById('meter-num').style.color = 'var(--muted)';
+  document.getElementById('meter-verdict').textContent = 'Ingrese datos para analizar';
+  document.getElementById('meter-verdict').style.color = 'var(--muted)';
+  document.getElementById('flags-list').innerHTML = '';
+  document.getElementById('ai-analysis-box').style.display = 'none';
+}
+
+// ============================================================
+// AI ANALYSIS (REAL CLAUDE API)
+// ============================================================
+async function runAiAnalysis(score, flags, desc, subtype, amount, coverage) {
+  const box = document.getElementById('ai-analysis-box');
+  const content = document.getElementById('ai-analysis-content');
+  box.style.display = 'block';
+  content.innerHTML = `<div class="ai-thinking">🤖 Analizando con IA<span class="ai-dots"><span>.</span><span>.</span><span>.</span></span></div>`;
+
+  const prompt = `Eres un experto en detección de fraude de seguros. Analiza este reclamo y da una evaluación concisa:
+
+Score de riesgo calculado: ${score}/100
+Tipo de siniestro: ${subtype || 'no especificado'}
+Monto reclamado: $${amount.toLocaleString()}
+Cobertura de póliza: $${coverage.toLocaleString()}
+Indicadores detectados: ${flags.map(f=>f.t).join('; ') || 'ninguno'}
+Descripción del incidente: ${desc || 'no proporcionada'}
+
+Proporciona en máximo 3 párrafos cortos:
+1. Evaluación del riesgo y los indicadores más relevantes
+2. Recomendación de acción concreta (aprobar, revisar, investigar)
+3. Documentación adicional sugerida si aplica
+
+Responde en español, tono profesional, directo y conciso.`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 400,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    const data = await res.json();
+    const text = data.content?.[0]?.text || 'No se pudo obtener análisis.';
+    const formatted = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+    content.innerHTML = `<div class="ai-box-content">${formatted}</div>`;
+  } catch(e) {
+    content.innerHTML = `<div style="color:var(--warn);font-size:12px">Error conectando con Claude API. Verifique su API Key y conexión.</div>`;
+  }
+}
+
+// ============================================================
+// SUBMIT CLAIM
+// ============================================================
+function submitClaim() {
+  const policy = document.getElementById('f-policy').value.trim();
+  const type = document.getElementById('f-type').value;
+  const amount = document.getElementById('f-amount').value;
+  if (!policy || !type || !amount) {
+    alert('Por favor complete: Número de Póliza, Tipo de Seguro y Monto Reclamado.');
+    return;
+  }
+  const score = parseInt(document.getElementById('meter-num').textContent) || 0;
+  const newId = 'CLM-' + (2900 + Math.floor(Math.random()*99));
+
+  const overlay = document.getElementById('proc-overlay');
+  const stepsEl = document.getElementById('proc-steps');
+  const resultEl = document.getElementById('proc-result');
+  stepsEl.innerHTML = '';
+  resultEl.style.display = 'none';
+  overlay.classList.add('open');
+
+  const steps = [
+    'Validando datos del reclamante e historial de póliza',
+    'Ejecutando motor de reglas de negocio (Drools)',
+    'Consultando modelo ML — XGBoost + LSTM',
+    'Analizando red de contactos vinculados (Neo4j)',
+    'Procesando documentación con NLP (Claude AI)',
+    'Verificando geolocalización e inconsistencias',
+    'Generando score final y asignando analista',
+  ];
+
+  steps.forEach((s, i) => {
+    setTimeout(() => {
+      const div = document.createElement('div');
+      div.className = 'proc-step' + (i === 0 ? ' running' : '');
+      div.innerHTML = `<div class="proc-dot${i===0?' pulse':''}"></div>${s}`;
+      stepsEl.appendChild(div);
+      if (i > 0) {
+        const prev = stepsEl.children[i-1];
+        prev.className = 'proc-step done';
+        prev.querySelector('.proc-dot').className = 'proc-dot';
+        div.className = 'proc-step running';
+        div.querySelector('.proc-dot').className = 'proc-dot pulse';
+      }
+    }, i * 700);
+  });
+
+  setTimeout(() => {
+    stepsEl.querySelectorAll('.proc-step').forEach(s => {
+      s.className = 'proc-step done';
+      s.querySelector('.proc-dot').className = 'proc-dot';
+    });
+    const risk = score > 70 ? 'high' : score > 50 ? 'med' : 'low';
+    const riskTxt = { high:'🚨 ALTO RIESGO', med:'⚠️ RIESGO MEDIO', low:'✅ BAJO RIESGO' }[risk];
+    const riskCol = { high:'var(--danger)', med:'var(--warn)', low:'var(--ok)' }[risk];
+    const analyst = { high:'Ana Rodríguez (Supervisor)', med:'Carlos Méndez (Analista Senior)', low:'María López (Analista Junior)' }[risk];
+    resultEl.style.display = 'block';
+    resultEl.innerHTML = `
+      <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--accent2);margin-bottom:12px">✓ Reclamo Registrado Exitosamente</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px">
+        <div style="background:var(--bg);border-radius:8px;padding:12px"><div style="font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:4px">ID Asignado</div><div style="font-family:var(--mono);font-weight:600">${newId}</div></div>
+        <div style="background:var(--bg);border-radius:8px;padding:12px"><div style="font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:4px">Score Final</div><div style="font-size:20px;font-weight:800;color:${riskCol};font-family:var(--mono)">${score}<span style="font-size:12px;color:var(--muted)">/100</span></div></div>
+      </div>
+      <div style="font-size:13px;line-height:1.7;color:var(--muted);margin-bottom:14px">
+        Nivel de riesgo: <strong style="color:${riskCol}">${riskTxt}</strong><br>
+        Asignado a: <strong style="color:var(--text)">${analyst}</strong><br>
+        Próximo paso: ${risk==='high'?'Revisión inmediata requerida — alerta enviada al supervisor':risk==='med'?'El analista revisará en las próximas 4 horas':'Procesamiento automático en curso'}
+      </div>
+      <div style="display:flex;gap:10px">
+        <button class="btn" onclick="document.getElementById('proc-overlay').classList.remove('open');resetForm()" style="flex:1">Nuevo Reclamo</button>
+        <button class="btn btn-primary" onclick="document.getElementById('proc-overlay').classList.remove('open');showPage('claims',document.querySelectorAll('.nav-tab')[1]);renderClaims()" style="flex:1">Ver Reclamos →</button>
+      </div>`;
+  }, steps.length * 700 + 300);
+}
+
+// ============================================================
+// OPEN CLAIM MODAL
+// ============================================================
+function openClaim(id) {
+  const c = claimsData.find(x => x.id === id);
+  if (!c) return;
+  const col = c.score > 70 ? 'var(--danger)' : c.score > 50 ? 'var(--warn)' : 'var(--ok)';
+  const statusLabel = { new:'NUEVO', review:'EN REVISIÓN', flagged:'MARCADO FRAUDE', clear:'APROBADO', closed:'CERRADO' };
+  document.getElementById('modal-title').textContent = `${c.id} — ${c.type} · ${c.subtype}`;
+  document.getElementById('modal-body').innerHTML = `
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px">
+      <div style="background:var(--surface2);border-radius:8px;padding:12px"><div style="font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:4px">Póliza</div><div style="font-family:var(--mono);font-weight:600">${c.policy}</div></div>
+      <div style="background:var(--surface2);border-radius:8px;padding:12px"><div style="font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:4px">Monto</div><div style="font-weight:700">$${c.amount.toLocaleString()}</div></div>
+      <div style="background:var(--surface2);border-radius:8px;padding:12px"><div style="font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:4px">Score Fraude</div><div style="font-size:24px;font-weight:800;color:${col};font-family:var(--mono)">${c.score}<span style="font-size:12px;color:var(--muted)">/100</span></div></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px">
+      <div style="background:var(--surface2);border-radius:8px;padding:12px"><div style="font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:4px">Estado</div><span class="status st-${c.status}">${statusLabel[c.status]}</span></div>
+      <div style="background:var(--surface2);border-radius:8px;padding:12px"><div style="font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:4px">Analista</div><div style="font-size:13px">${c.analyst}</div></div>
+    </div>
+    ${c.flags.length ? `
+      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--danger);margin-bottom:10px">⚑ Indicadores de Fraude Detectados</div>
+      <div style="display:flex;flex-direction:column;gap:7px;margin-bottom:18px">
+        ${c.flags.map(f => `<div class="flag-item high" style="font-size:12px">${f}</div>`).join('')}
+      </div>
+    ` : `<div style="color:var(--ok);margin-bottom:18px;font-size:13px;padding:12px;background:rgba(16,185,129,0.08);border-radius:8px">✅ Sin indicadores de fraude detectados — reclamo dentro de parámetros normales</div>`}
+    <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:10px">Acciones</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn btn-danger" onclick="updateClaimStatus('${c.id}','flagged')">Confirmar Fraude</button>
+      <button class="btn btn-ok" onclick="updateClaimStatus('${c.id}','clear')">Aprobar Reclamo</button>
+      <button class="btn" onclick="updateClaimStatus('${c.id}','review')">Asignar para Revisión</button>
+      <button class="btn" onclick="document.getElementById('claim-modal').classList.remove('open')">Cerrar</button>
+    </div>`;
+  document.getElementById('claim-modal').classList.add('open');
+}
+
+function updateClaimStatus(id, status) {
+  const c = claimsData.find(x => x.id === id);
+  if (c) c.status = status;
+  document.getElementById('claim-modal').classList.remove('open');
+  renderClaims();
+}
+
+// ============================================================
+// UTILS
+// ============================================================
+function resetForm() {
+  ['f-policy','f-type','f-subtype','f-date','f-amount','f-coverage','f-prev','f-name','f-id','f-city','f-provider','f-policy-age','f-desc'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  resetMeter();
+}
+
+function createUser() {
+  const name = document.getElementById('nu-name').value.trim();
+  const email = document.getElementById('nu-email').value.trim();
+  const role = document.getElementById('nu-role').value;
+  if (!name || !email) { alert('Complete nombre y email.'); return; }
+  usersData.push({ name, email, role, cases:0, found:0, access:'Ahora' });
+  renderUsers();
+  document.getElementById('user-modal').classList.remove('open');
+  document.getElementById('nu-name').value = '';
+  document.getElementById('nu-email').value = '';
+}
+
+function editUser(name) {
+  alert(`Editar usuario: ${name}\n\nEn el MVP completo, este modal permitirá cambiar rol, permisos y estado del usuario.`);
+}
+
+// Close modals on overlay click
+document.getElementById('claim-modal').addEventListener('click', function(e) { if(e.target===this) this.classList.remove('open'); });
+document.getElementById('user-modal').addEventListener('click', function(e) { if(e.target===this) this.classList.remove('open'); });
+document.getElementById('proc-overlay').addEventListener('click', function(e) { if(e.target===this) this.classList.remove('open'); });
+
+// ============================================================
+// INIT
+// ============================================================
+renderClaims();
+renderUsers();
+renderServices();
+renderAlerts();
+
+// Set today's date as default for new claim
+document.getElementById('f-date').value = new Date().toISOString().split('T')[0];
+</script>
+</body>
+</html>
